@@ -114,3 +114,13 @@ def test_csv_aggregate_export(tmp_path,monkeypatch):
     rows=list(csv.reader(io.StringIO(response.text)))
     assert ["all","total_cases","1"] in rows
     assert "private" not in response.text and "example.test" not in response.text
+
+
+def test_readiness(tmp_path,monkeypatch):
+    monkeypatch.delenv("PHISHGUARD_DATABASE_URL",raising=False)
+    monkeypatch.delenv("PHISHGUARD_SQLITE_PATH",raising=False)
+    client=TestClient(app)
+    assert client.get("/health").status_code==200
+    assert client.get("/ready").status_code==503
+    monkeypatch.setenv("PHISHGUARD_SQLITE_PATH",str(tmp_path/"ready.sqlite"))
+    assert client.get("/ready").json()=={"status":"ready"}
