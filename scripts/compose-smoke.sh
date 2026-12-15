@@ -15,3 +15,10 @@ curl -fsS -X POST http://127.0.0.1:8000/api/v1/cases \
 python -c 'import json; x=json.load(open("/tmp/phishguard-smoke-result.json")); assert x["priority"]=="high" and x["status"]=="open"'
 curl -fsS http://127.0.0.1:8000/api/v1/alerts -H "Authorization: Bearer $PHISHGUARD_READER_TOKEN" | python -c 'import json,sys; assert len(json.load(sys.stdin)["alerts"]) == 1'
 echo "Compose deployment smoke passed"
+# Recover into a different disposable database; the source remains unchanged.
+docker compose exec -T db pg_dump -U phishguard -d phishguard -Fc > /tmp/phishguard-smoke.dump
+docker compose exec -T db createdb -U phishguard phishguard_recovered
+docker compose exec -T db pg_restore -U phishguard -d phishguard_recovered --exit-on-error < /tmp/phishguard-smoke.dump
+test "$(docker compose exec -T db psql -U phishguard -d phishguard_recovered -Atc 'SELECT count(*) FROM review_cases')" = 1
+test "$(docker compose exec -T db psql -U phishguard -d phishguard_recovered -Atc 'SELECT count(*) FROM local_alerts')" = 1
+echo "PostgreSQL backup and isolated restore drill passed"
