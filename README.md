@@ -43,3 +43,12 @@ classification. Use synthetic or authorized content only; do not submit real
 credentials, private messages or attachments. This initial API is intended for
 loopback use, does not store submitted content and does not access the network.
 See [architecture](docs/architecture.md) and [roadmap](docs/roadmap.md).
+
+## Analyst review desk
+
+Configure one case store (for a local demo use
+`export PHISHGUARD_SQLITE_PATH=/tmp/phishguard-demo.sqlite`). Start the
+backend, open http://127.0.0.1:8000/ and connect with the generated analyst
+token. The reader token can inspect and review records but cannot save or
+decide cases. The dashboard keeps credentials in memory only and renders
+fixed feature signals, not raw submitted values.

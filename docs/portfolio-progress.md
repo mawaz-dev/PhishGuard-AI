@@ -10,7 +10,8 @@
 - Patch 06: fail-closed reader/analyst bearer scopes with constant-time checks and generic auth failures.
 - Patch 07: feature-only case persistence via PostgreSQL and local SQLite, scoped case endpoints and shared contract tests.
 - Patch 08: transactional analyst decisions, optimistic concurrency and immutable decision history.
-- Next: safe local review dashboard.
+- Patch 09: local analyst dashboard, memory-only credentials, safe text rendering and feature-only case actions.
+- Next: durable local high-priority alert queue.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,
