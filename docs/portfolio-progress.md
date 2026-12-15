@@ -6,7 +6,8 @@
 - Patch 02: deterministic synthetic labeled feature-only dataset, group IDs and versioned feature contract.
 - Patch 03: transparent, bounded heuristic review priority with point explanations and two API endpoints.
 - Patch 04: grouped synthetic holdout, logistic model and numerical JSON export with reproducible baseline comparison.
-- Next: passive language signals and offline evaluation.
+- Patch 05: bounded English language cue counts and paired language-feature ablation on the same holdout.
+- Next: scoped authentication.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,

@@ -87,6 +87,13 @@ class URLAnalysis(BaseModel):
     disclaimer:str=DISCLAIMER
 
 
+class LanguageCounts(BaseModel):
+    word_count:int
+    urgency_terms:int
+    account_terms:int
+    exclamation_count:int
+
+
 class MessageAnalysis(BaseModel):
     mime_parts:int
     attachment_count:int
@@ -97,6 +104,7 @@ class MessageAnalysis(BaseModel):
     link_count:int
     links_truncated:bool
     url_features:list[URLFeatures]
+    language:LanguageCounts
     disclaimer:str=DISCLAIMER
 
 

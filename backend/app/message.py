@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import re
 
 from app.features import InvalidURL, url_features
+from app.language import NLP_FIELDS, language_counts
 
 MAX_MESSAGE_BYTES = 65536
 MAX_PARTS = 32
@@ -73,6 +74,7 @@ def inspect_message(raw: str) -> dict:
         sender = domain_set(message.get("From"))
         reply = domain_set(message.get("Reply-To"))
         links = LinkCollector()
+        language = dict.fromkeys(NLP_FIELDS, 0)
         stack = [(message,0)]
         count = attachments = decoded_bytes = 0
         while stack:
@@ -100,6 +102,9 @@ def inspect_message(raw: str) -> dict:
                 value = payload.decode(part.get_content_charset() or "utf-8",errors="replace")
             except LookupError:
                 value = payload.decode("utf-8",errors="replace")
+            cues = language_counts(value, html=part.get_content_type()=="text/html")
+            for key in NLP_FIELDS:
+                language[key] = max(language[key], cues[key])
             if part.get_content_type() == "text/plain":
                 links.text(value)
             else:
@@ -111,7 +116,7 @@ def inspect_message(raw: str) -> dict:
                 "reply_to_domain_mismatch":bool(sender and reply and sender.isdisjoint(reply)),
                 "has_subject":bool(message.get("Subject")),
                 "link_count":len(links.links),"links_truncated":links.truncated,
-                "url_features":list(links.links.values())}
+                "url_features":list(links.links.values()),"language":language}
     except InvalidMessage:
         raise
     except (ValueError,TypeError,LookupError,RecursionError,UnicodeError,IndexError,AttributeError,MessageError,OverflowError):
