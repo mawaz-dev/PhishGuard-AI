@@ -41,3 +41,31 @@ def test_case_api_scope_and_storage(tmp_path,monkeypatch):
     assert reader.get("/api/v1/cases/"+key).json()==response.json()
     assert len(reader.get("/api/v1/cases").json()["cases"])==1
     assert reader.get("/api/v1/cases?limit=1000").status_code==422
+
+
+def test_decision_transaction_and_stale_version(store):
+    from app.storage import CaseConflict
+    case=store.create("url",review(url="https://example.test"))
+    key=case["id"]
+    assert store.history(key)==[]
+    with pytest.raises(ValueError):
+        store.decide(key,1,"dismissed","confirmed")
+    updated=store.decide(key,1,"reviewed","confirmed")
+    assert updated["status"]=="reviewed" and updated["version"]==2
+    assert store.history(key)[0]["reason"]=="confirmed"
+    with pytest.raises(CaseConflict):
+        store.decide(key,1,"dismissed","false_positive")
+    assert len(store.history(key))==1
+
+
+def test_decision_api(tmp_path,monkeypatch):
+    monkeypatch.setenv("PHISHGUARD_SQLITE_PATH",str(tmp_path/"decision.sqlite"))
+    reader=TestClient(app,headers={"Authorization":"Bearer "+"r"*32})
+    analyst=TestClient(app,headers={"Authorization":"Bearer "+"a"*32})
+    key=analyst.post("/api/v1/cases",json={"kind":"url","value":"https://example.test"}).json()["id"]
+    route=f"/api/v1/cases/{key}/decision"
+    payload={"version":1,"action":"dismissed","reason":"false_positive"}
+    assert reader.post(route,json=payload).status_code==403
+    assert analyst.post(route,json=payload).status_code==200
+    assert analyst.post(route,json=payload).status_code==409
+    assert len(reader.get(f"/api/v1/cases/{key}/history").json()["events"])==1

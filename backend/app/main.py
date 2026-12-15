@@ -215,3 +215,35 @@ def get_case(case_id:UUID):
     if result is None:
         raise HTTPException(404,"Case not found.")
     return result
+
+
+from app.storage import CaseConflict
+from pydantic import Field
+
+
+class DecisionInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    version:int=Field(ge=1,le=100000)
+    action:Literal["reviewed","dismissed"]
+    reason:Literal["confirmed","false_positive","inconclusive"]
+
+
+@app.post("/api/v1/cases/{case_id}/decision",dependencies=[Depends(analyst_only)])
+def decide_case(case_id:UUID,payload:DecisionInput):
+    try:
+        result=case_store().decide(str(case_id),payload.version,payload.action,payload.reason)
+    except ValueError:
+        raise HTTPException(422,"Invalid decision.") from None
+    except CaseConflict:
+        raise HTTPException(409,"Case changed; refresh before reviewing.") from None
+    if result is None:
+        raise HTTPException(404,"Case not found.")
+    return result
+
+
+@app.get("/api/v1/cases/{case_id}/history",dependencies=[Depends(identity)])
+def case_history(case_id:UUID):
+    result=case_store().history(str(case_id))
+    if result is None:
+        raise HTTPException(404,"Case not found.")
+    return {"events":result}

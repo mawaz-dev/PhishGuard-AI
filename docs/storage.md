@@ -11,3 +11,11 @@ signals, score, priority, kind, status, version, UUID and creation time are
 stored. No submitted URLs, email contents, domains or credentials are stored.
 The CI PostgreSQL service runs the same contract as SQLite. Never supply
 untrusted connection strings.
+
+An analyst decides an open case using its current version and a fixed action
+and reason code. The status/version update and history insert occur in one
+transaction. A stale or already decided case returns 409, preventing lost
+updates. Readers can retrieve history but cannot mutate cases. Decisions
+represent human judgment, not verified ground truth; no free-text notes are
+accepted. History is append-only at the API level, not tamper-proof against
+database administrators.
