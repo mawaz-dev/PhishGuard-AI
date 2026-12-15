@@ -27,6 +27,10 @@ class StorageUnavailable(RuntimeError):
     pass
 
 
+class CaseConflict(RuntimeError):
+    pass
+
+
 class Store:
     def __init__(self, dsn=None, path=None):
         self.dsn = dsn
@@ -54,6 +58,14 @@ class Store:
         with self.connection() as conn:
             self.execute(conn,SCHEMA)
             self.execute(conn,"CREATE INDEX IF NOT EXISTS review_cases_created ON review_cases(created_at,id)")
+            self.execute(conn,"""CREATE TABLE IF NOT EXISTS review_events (
+                case_id TEXT NOT NULL REFERENCES review_cases(id),
+                version INTEGER NOT NULL,
+                action TEXT NOT NULL CHECK (action IN ('reviewed','dismissed')),
+                reason TEXT NOT NULL CHECK (reason IN ('confirmed','false_positive','inconclusive')),
+                occurred_at TEXT NOT NULL,
+                PRIMARY KEY(case_id,version)
+            )""")
 
     @staticmethod
     def decode(row):
@@ -84,6 +96,30 @@ class Store:
         with self.connection() as conn:
             rows=self.execute(conn,"SELECT "+COLUMNS+" FROM review_cases ORDER BY created_at DESC,id DESC LIMIT ?",(limit,)).fetchall()
             return [self.decode(r) for r in rows]
+
+
+    def decide(self,key,version,action,reason):
+        allowed={"reviewed":{"confirmed","inconclusive"},"dismissed":{"false_positive","inconclusive"}}
+        if action not in allowed or reason not in allowed[action] or version<1:
+            raise ValueError("Invalid decision")
+        with self.connection() as conn:
+            changed=self.execute(conn,"UPDATE review_cases SET status=?,version=version+1 WHERE id=? AND version=? AND status='open'",
+                                 (action,key,version))
+            if changed.rowcount!=1:
+                if self.execute(conn,"SELECT id FROM review_cases WHERE id=?",(key,)).fetchone() is None:
+                    return None
+                raise CaseConflict("Case has already changed.")
+            self.execute(conn,"INSERT INTO review_events(case_id,version,action,reason,occurred_at) VALUES (?,?,?,?,?)",
+                         (key,version+1,action,reason,datetime.now(timezone.utc).isoformat()))
+            return self.decode(self.execute(conn,"SELECT "+COLUMNS+" FROM review_cases WHERE id=?",(key,)).fetchone())
+
+    def history(self,key):
+        with self.connection() as conn:
+            if self.execute(conn,"SELECT id FROM review_cases WHERE id=?",(key,)).fetchone() is None:
+                return None
+            fields=("version","action","reason","occurred_at")
+            rows=self.execute(conn,"SELECT version,action,reason,occurred_at FROM review_events WHERE case_id=? ORDER BY version",(key,)).fetchall()
+            return [dict(zip(fields,r)) for r in rows]
 
 
 def configured_store():
