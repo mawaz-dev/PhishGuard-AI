@@ -124,3 +124,33 @@ def inspect_email(payload:MessageInput):
         return inspect_message(payload.message.get_secret_value())
     except InvalidMessage:
         raise HTTPException(422,"Invalid or over-budget message.") from None
+
+
+class ReviewSignal(BaseModel):
+    reason: str
+    points: int
+
+
+class ReviewResult(BaseModel):
+    score: int
+    signals: list[ReviewSignal]
+    priority: str
+    disclaimer: str
+
+
+@app.post("/api/v1/review/url", response_model=ReviewResult)
+def review_url(payload: URLInput):
+    from app.baseline import review
+    try:
+        return review(url=payload.url.get_secret_value())
+    except InvalidURL:
+        raise HTTPException(422, "Invalid or unsupported URL.") from None
+
+
+@app.post("/api/v1/review/message", response_model=ReviewResult)
+def review_message(payload: MessageInput):
+    from app.baseline import review
+    try:
+        return review(message=payload.message.get_secret_value())
+    except InvalidMessage:
+        raise HTTPException(422, "Invalid or over-budget message.") from None
