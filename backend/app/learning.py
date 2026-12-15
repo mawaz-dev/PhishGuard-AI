@@ -12,6 +12,7 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support, r
 
 from app.dataset import FEATURE_NAMES, SCHEMA_VERSION, synthetic_rows
 from app.baseline import score
+from app.language import NLP_FIELDS
 
 
 def grouped_split(rows, seed=42):
@@ -66,9 +67,17 @@ def train(seed=42):
     labels = [r.label for r in testing]
     ml = metrics(labels,[probability(model,r.features) for r in testing],0.5)
     baseline = metrics(labels,[score(r.features)["score"] for r in testing],20)
+    # A separate fit with language cues masked measures their incremental value.
+    mask = len(NLP_FIELDS)
+    training_without = [r.features[:-mask]+[0]*mask for r in training]
+    testing_without = [r.features[:-mask]+[0]*mask for r in testing]
+    ablation_scaler = StandardScaler().fit(training_without)
+    ablation = LogisticRegression(max_iter=1000,random_state=seed).fit(
+        ablation_scaler.transform(training_without),[r.label for r in training])
+    without_nlp = metrics(labels,ablation.predict_proba(ablation_scaler.transform(testing_without))[:,1],0.5)
     report = {"seed":seed,"train_rows":len(training),"test_rows":len(testing),
               "train_groups":len({r.group for r in training}),"test_groups":len({r.group for r in testing}),
-              "source":"synthetic-only, not real-world validation","ml":ml,"baseline":baseline}
+              "source":"synthetic-only, not real-world validation","ml":ml,"baseline":baseline,"without_language":without_nlp}
     return model, report
 
 
