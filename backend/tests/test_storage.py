@@ -69,3 +69,24 @@ def test_decision_api(tmp_path,monkeypatch):
     assert analyst.post(route,json=payload).status_code==200
     assert analyst.post(route,json=payload).status_code==409
     assert len(reader.get(f"/api/v1/cases/{key}/history").json()["events"])==1
+
+
+def test_alert_durable_and_idempotent(store):
+    low=store.create("url",review(url="https://example.test"))
+    high=store.create("url",review(url="http://127.0.0.1:8080/path"))
+    keyed={a["case_id"]:a for a in store.alerts(100)}
+    assert low["id"] not in keyed and keyed[high["id"]]["acknowledged_at"] is None
+    first=store.acknowledge(high["id"])
+    assert first["acknowledged_at"]
+    assert store.acknowledge(high["id"])==first
+    assert sum(a["case_id"]==high["id"] for a in store.alerts(100))==1
+
+
+def test_alert_scopes(tmp_path,monkeypatch):
+    monkeypatch.setenv("PHISHGUARD_SQLITE_PATH",str(tmp_path/"alerts.sqlite"))
+    reader=TestClient(app,headers={"Authorization":"Bearer "+"r"*32})
+    analyst=TestClient(app,headers={"Authorization":"Bearer "+"a"*32})
+    key=analyst.post("/api/v1/cases",json={"kind":"url","value":"http://127.0.0.1:8080"}).json()["id"]
+    assert reader.get("/api/v1/alerts").json()["alerts"][0]["case_id"]==key
+    assert reader.post(f"/api/v1/alerts/{key}/acknowledge").status_code==403
+    assert analyst.post(f"/api/v1/alerts/{key}/acknowledge").status_code==200

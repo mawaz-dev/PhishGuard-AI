@@ -66,6 +66,11 @@ class Store:
                 occurred_at TEXT NOT NULL,
                 PRIMARY KEY(case_id,version)
             )""")
+            self.execute(conn,"""CREATE TABLE IF NOT EXISTS local_alerts (
+                case_id TEXT PRIMARY KEY REFERENCES review_cases(id),
+                created_at TEXT NOT NULL,
+                acknowledged_at TEXT
+            )""")
 
     @staticmethod
     def decode(row):
@@ -84,6 +89,8 @@ class Store:
                 json.dumps(result["signals"],separators=(",",":")),"open",1)
         with self.connection() as conn:
             self.execute(conn,"INSERT INTO review_cases ("+COLUMNS+") VALUES (?,?,?,?,?,?,?,?)",fields)
+            if result["priority"] == "high":
+                self.execute(conn,"INSERT INTO local_alerts(case_id,created_at) VALUES (?,?) ON CONFLICT(case_id) DO NOTHING",(key,now))
             return self.decode(self.execute(conn,"SELECT "+COLUMNS+" FROM review_cases WHERE id=?",(key,)).fetchone())
 
     def get(self,key):
@@ -120,6 +127,22 @@ class Store:
             fields=("version","action","reason","occurred_at")
             rows=self.execute(conn,"SELECT version,action,reason,occurred_at FROM review_events WHERE case_id=? ORDER BY version",(key,)).fetchall()
             return [dict(zip(fields,r)) for r in rows]
+
+
+    def alerts(self,limit=50):
+        if not 1<=limit<=100:
+            raise ValueError("Invalid limit")
+        with self.connection() as conn:
+            fields=("case_id","created_at","acknowledged_at","score")
+            rows=self.execute(conn,"SELECT a.case_id,a.created_at,a.acknowledged_at,c.score FROM local_alerts a JOIN review_cases c ON c.id=a.case_id ORDER BY a.created_at DESC,a.case_id DESC LIMIT ?",(limit,)).fetchall()
+            return [dict(zip(fields,r)) for r in rows]
+
+    def acknowledge(self,key):
+        with self.connection() as conn:
+            self.execute(conn,"UPDATE local_alerts SET acknowledged_at=? WHERE case_id=? AND acknowledged_at IS NULL",
+                         (datetime.now(timezone.utc).isoformat(),key))
+            row=self.execute(conn,"SELECT case_id,created_at,acknowledged_at FROM local_alerts WHERE case_id=?",(key,)).fetchone()
+            return dict(zip(("case_id","created_at","acknowledged_at"),row)) if row else None
 
 
 def configured_store():
