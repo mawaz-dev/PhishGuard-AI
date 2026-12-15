@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "train_rows": 368,
+  "test_rows": 112,
+  "train_groups": 46,
+  "test_groups": 14,
+  "source": "synthetic-only, not real-world validation",
+  "ml": {
+    "precision": 0.8545454545454545,
+    "recall": 0.8392857142857143,
+    "f1": 0.8468468468468469,
+    "roc_auc": 0.8923788265306122,
+    "confusion": {
+      "tn": 48,
+      "fp": 8,
+      "fn": 9,
+      "tp": 47
+    }
+  },
+  "baseline": {
+    "precision": 0.8928571428571429,
+    "recall": 0.44642857142857145,
+    "f1": 0.5952380952380952,
+    "roc_auc": 0.7833227040816326,
+    "confusion": {
+      "tn": 53,
+      "fp": 3,
+      "fn": 31,
+      "tp": 25
+    }
+  },
+  "without_language": {
+    "precision": 0.8103448275862069,
+    "recall": 0.8392857142857143,
+    "f1": 0.8245614035087719,
+    "roc_auc": 0.8796237244897959,
+    "confusion": {
+      "tn": 45,
+      "fp": 11,
+      "fn": 9,
+      "tp": 47
+    }
+  }
+}

@@ -52,3 +52,19 @@ backend, open http://127.0.0.1:8000/ and connect with the generated analyst
 token. The reader token can inspect and review records but cannot save or
 decide cases. The dashboard keeps credentials in memory only and renders
 fixed feature signals, not raw submitted values.
+
+## Demonstration and research results
+
+![Actual API review result, rendered from a local synthetic case](docs/media/api-review.png)
+
+[Watch the API walkthrough (MP4)](docs/media/api-walkthrough.mp4). The recording
+is an animated rendering of executed API results, rather than a browser
+screen capture. The GitHub Actions browser-demo job separately records the
+real interactive dashboard workflow and publishes screenshots and WebM
+video in its `phishguard-browser-walkthrough` artifact.
+
+![Synthetic held-out F1 and ROC AUC](docs/media/evaluation.svg)
+
+[Exact synthetic evaluation results](docs/media/evaluation.json) ·
+[Evaluation method](docs/evaluation.md) · [Container setup](docs/deployment.md) ·
+[Recovery procedure](docs/recovery.md).
