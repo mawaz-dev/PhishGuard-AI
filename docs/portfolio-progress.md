@@ -3,7 +3,8 @@
 - Patch 01: local FastAPI foundation, passive URL structural features, bounded
   email/MIME and HTML anchor extraction, privacy-preserving feature response,
   request limits, offline regression tests and CI.
-- Next: synthetic labeled email/URL dataset and feature schema contract.
+- Patch 02: deterministic synthetic labeled feature-only dataset, group IDs and versioned feature contract.
+- Next: explainable review baseline.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,
