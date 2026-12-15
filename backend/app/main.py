@@ -263,3 +263,16 @@ def dashboard():
         "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
         "X-Frame-Options":"DENY"
     })
+
+
+@app.get("/api/v1/alerts",dependencies=[Depends(identity)])
+def get_alerts(limit:int=Query(50,ge=1,le=100)):
+    return {"alerts":case_store().alerts(limit)}
+
+
+@app.post("/api/v1/alerts/{case_id}/acknowledge",dependencies=[Depends(analyst_only)])
+def acknowledge_alert(case_id:UUID):
+    result=case_store().acknowledge(str(case_id))
+    if result is None:
+        raise HTTPException(404,"Alert not found.")
+    return result

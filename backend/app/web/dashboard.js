@@ -5,7 +5,7 @@ function text(id,value){$(id).textContent=value;}
 function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
 function status(value){text("status",value);}
 function controls(){
-  for(const name of ["inspect","refresh"]) $(name).disabled=!role;
+  for(const name of ["inspect","refresh","refresh-alerts"]) $(name).disabled=!role;
   $("create").disabled=role!=="analyst";
   for(const name of ["reviewed","dismissed"]) $(name).disabled=role!=="analyst"||!selected||selected.status!=="open";
 }
@@ -18,7 +18,7 @@ async function api(path,options={}){
 }
 function clear(){
   epoch++;token="";role="";selected=null;$("token").value="";$("value").value="";
-  $("cases").replaceChildren();$("details").hidden=true;$("result").replaceChildren();
+  $("cases").replaceChildren();$("alerts").replaceChildren();$("details").hidden=true;$("result").replaceChildren();
   for(const id of ["open-count","high-count","done-count"])text(id,"—");
   text("session","Not connected");controls();
 }
@@ -45,6 +45,7 @@ async function refresh(){
     item.append(desc,button);$("cases").append(item);
   }
   if(!cases.length)$("cases").append(node("p","No saved cases."));
+  await refreshAlerts();
 }
 async function detail(id){
   selected=await api("/cases/"+id);
@@ -77,3 +78,17 @@ for(const action of ["reviewed","dismissed"])$(action).addEventListener("click",
   const id=selected.id;await api("/cases/"+id+"/decision",{method:"POST",body:JSON.stringify({version:selected.version,action,reason:$("reason").value})});
   await refresh();await detail(id);status("Decision recorded.");
 }));
+
+async function refreshAlerts(){
+  const data=await api("/alerts");
+  $("alerts").replaceChildren();
+  for(const alert of data.alerts){
+    const item=document.createElement("div");item.className="case";
+    item.append(node("strong","HIGH · "+alert.score+"/100 · "+(alert.acknowledged_at?"Acknowledged":"New"),"high"));
+    const btn=node("button","Acknowledge","secondary");btn.disabled=role!=="analyst"||!!alert.acknowledged_at;
+    btn.addEventListener("click",()=>guard(async()=>{await api("/alerts/"+alert.case_id+"/acknowledge",{method:"POST"});await refreshAlerts();}));
+    item.append(btn);$("alerts").append(item);
+  }
+  if(!data.alerts.length)$("alerts").append(node("p","No alerts."));
+}
+$("refresh-alerts").addEventListener("click",()=>guard(refreshAlerts));

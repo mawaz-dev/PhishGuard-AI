@@ -19,3 +19,9 @@ updates. Readers can retrieve history but cannot mutate cases. Decisions
 represent human judgment, not verified ground truth; no free-text notes are
 accepted. History is append-only at the API level, not tamper-proof against
 database administrators.
+
+A high-priority new case creates a unique local alert in its creation
+transaction. The alert is not a network notification. Analysts acknowledge
+alerts with an idempotent action; readers can view them. Lower-priority
+cases do not create alerts. Acknowledgment and review decision are independent.
+Existing cases pre-dating this migration do not automatically generate alerts.

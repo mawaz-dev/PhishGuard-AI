@@ -11,7 +11,8 @@
 - Patch 07: feature-only case persistence via PostgreSQL and local SQLite, scoped case endpoints and shared contract tests.
 - Patch 08: transactional analyst decisions, optimistic concurrency and immutable decision history.
 - Patch 09: local analyst dashboard, memory-only credentials, safe text rendering and feature-only case actions.
-- Next: durable local high-priority alert queue.
+- Patch 10: transactionally deduplicated local alerts, scoped acknowledgment and dashboard queue.
+- Next: aggregate reporting and data export.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,
