@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320">
+<rect width="800" height="320" rx="16" fill="#192737"/>
+<g font-family="sans-serif" fill="#e7edf4"><text x="30" y="38" font-size="22">Synthetic holdout evaluation · seed 42</text>
+<text x="30" y="62" font-size="14" fill="#aabace">F1 (teal) and ROC AUC (blue), range 0–1; not real-world accuracy.</text>
+<text x="30" y="110" font-size="16">Heuristic</text>
+<rect x="210" y="90" height="17" width="285.7" rx="4" fill="#61ded1"/><text x="503.7" y="104" font-size="14">0.595</text>
+<rect x="210" y="114" height="17" width="376.0" rx="4" fill="#79a8ef"/><text x="594.0" y="128" font-size="14">0.783</text>
+<text x="30" y="176" font-size="16">Logistic ML</text>
+<rect x="210" y="156" height="17" width="406.5" rx="4" fill="#61ded1"/><text x="624.5" y="170" font-size="14">0.847</text>
+<rect x="210" y="180" height="17" width="428.3" rx="4" fill="#79a8ef"/><text x="646.3" y="194" font-size="14">0.892</text>
+<text x="30" y="242" font-size="16">Without language</text>
+<rect x="210" y="222" height="17" width="395.8" rx="4" fill="#61ded1"/><text x="613.8" y="236" font-size="14">0.825</text>
+<rect x="210" y="246" height="17" width="422.2" rx="4" fill="#79a8ef"/><text x="640.2" y="260" font-size="14">0.880</text>
+</g></svg>

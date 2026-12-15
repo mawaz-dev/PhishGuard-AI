@@ -39,3 +39,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sh scripts/compose-smoke.sh
+  browser-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Record real browser workflow
+        env:
+          PHISHGUARD_READER_TOKEN: reader-demo-ci-token-only-12345678
+          PHISHGUARD_ANALYST_TOKEN: analyst-demo-ci-token-only-12345678
+          PHISHGUARD_SQLITE_PATH: /tmp/phishguard-browser.sqlite
+        run: |
+          cd backend
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/ready && break; sleep 1; done
+          PHISHGUARD_MEDIA_DIR=../demo-media python ../scripts/demo_browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phishguard-browser-walkthrough
+          path: demo-media/
+          if-no-files-found: error

@@ -15,7 +15,8 @@
 - Patch 11: aggregate database reporting and injection-safe fixed-field CSV export.
 - Patch 12: non-root container and loopback PostgreSQL Compose deployment, readiness endpoint and deployment smoke CI.
 - Patch 13: consistent no-overwrite SQLite recovery and isolated PostgreSQL backup/restore drill.
-- Next: verified demonstration and reproducible result presentation.
+- Patch 14: executed API walkthrough video, captured-result image, measured chart and browser recording workflow.
+- Next: final integration checks, research summary and release readiness.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,
