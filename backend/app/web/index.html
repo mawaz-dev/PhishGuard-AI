@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishGuard-AI | Review desk</title><link rel="stylesheet" href="/assets/dashboard.css">
+<script src="/assets/dashboard.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark">PG</span><div><strong>PhishGuard-AI</strong><small>Passive analysis lab</small></div></div><span id="session">Not connected</span></header>
+<main>
+<div class="intro"><h1>Analyst review desk</h1><p>Inspect synthetic messages and links without contacting external services.</p></div>
+<section class="connect"><label for="token">Service token</label><div class="inline"><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Reader or analyst token"><button id="connect">Connect</button><button id="disconnect" class="secondary">Disconnect</button></div><p id="status" role="status" aria-live="polite">Enter a configured local service token.</p></section>
+<div class="metrics"><div><small>Open cases (loaded)</small><strong id="open-count">—</strong></div><div><small>High priority (loaded)</small><strong id="high-count">—</strong></div><div><small>Decided (loaded)</small><strong id="done-count">—</strong></div></div>
+<div class="work">
+<section class="panel"><h2>New inspection</h2><p>Only calculated features and review signals are stored. Do not paste real confidential content.</p><label for="kind">Input type</label><select id="kind"><option value="url">URL</option><option value="message">Email message</option></select><label for="value">Synthetic input</label><textarea id="value" rows="6" placeholder="https://example.test/resource" autocomplete="off"></textarea><div class="inline"><button id="inspect" disabled>Inspect only</button><button id="create" disabled>Save case</button></div><div id="result" role="status"></div></section>
+<section class="panel"><div class="heading"><h2>Recent cases</h2><button id="refresh" class="secondary" disabled>Refresh</button></div><p>Latest 50 cases · review priority is a heuristic, not a verdict.</p><div id="cases" class="cases"></div></section>
+</div>
+<section class="panel" id="details" hidden><h2>Case details</h2><div id="detail-body"></div><div class="inline"><label for="reason">Decision reason</label><select id="reason"><option value="inconclusive">Inconclusive</option><option value="confirmed">Confirmed for review</option><option value="false_positive">False positive</option></select><button id="reviewed">Mark reviewed</button><button id="dismissed" class="secondary">Dismiss</button></div><h3>Decision history</h3><div id="history"></div></section>
+</main><footer>Local research prototype · no production detection guarantee</footer>
+</body></html>

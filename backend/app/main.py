@@ -247,3 +247,19 @@ def case_history(case_id:UUID):
     if result is None:
         raise HTTPException(404,"Case not found.")
     return {"events":result}
+
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+WEB = Path(__file__).parent / "web"
+app.mount("/assets",StaticFiles(directory=WEB),name="assets")
+
+
+@app.get("/",include_in_schema=False)
+def dashboard():
+    return FileResponse(WEB / "index.html",headers={
+        "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        "X-Frame-Options":"DENY"
+    })
