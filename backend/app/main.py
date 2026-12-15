@@ -1,0 +1,126 @@
+"""PhishGuard-AI local research API; submitted content is neither persisted nor echoed."""
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, SecretStr
+from app.features import InvalidURL, url_features
+from app.message import InvalidMessage, inspect_message
+
+app = FastAPI(title="PhishGuard-AI",version="0.1.0")
+MAX_BODY = 512 * 1024
+DISCLAIMER = "Offline structural features, not a phishing verdict or probability."
+
+
+class BoundedRequests:
+    """Enforce an actual byte count before JSON parsing, including chunked bodies."""
+    def __init__(self,app):
+        self.app=app
+
+    async def __call__(self,scope,receive,send):
+        if scope["type"] != "http":
+            return await self.app(scope,receive,send)
+        async def safe_send(message):
+            if message["type"] == "http.response.start":
+                headers = [(k,v) for k,v in message.get("headers",[]) if k.lower() not in
+                           {b"cache-control",b"x-content-type-options",b"referrer-policy"}]
+                headers.extend([(b"cache-control",b"no-store"),(b"x-content-type-options",b"nosniff"),
+                                (b"referrer-policy",b"no-referrer")])
+                message = {**message,"headers":headers}
+            await send(message)
+        body=bytearray()
+        lengths=[v for k,v in scope.get("headers",[]) if k.lower()==b"content-length"]
+        if lengths and (len(lengths)!=1 or not lengths[0].isdigit() or len(lengths[0])>12):
+            return await JSONResponse({"detail":"Invalid Content-Length"},status_code=400)(scope,receive,safe_send)
+        if lengths and int(lengths[0])>MAX_BODY:
+            return await JSONResponse({"detail":"Request body too large"},status_code=413)(scope,receive,safe_send)
+        while True:
+            message=await receive()
+            if message["type"]=="http.disconnect":
+                return
+            chunk=message.get("body",b"")
+            if len(body)+len(chunk)>MAX_BODY:
+                return await JSONResponse({"detail":"Request body too large"},status_code=413)(scope,receive,safe_send)
+            body.extend(chunk)
+            if not message.get("more_body",False):
+                break
+        if lengths and int(lengths[0])!=len(body):
+            return await JSONResponse({"detail":"Invalid Content-Length"},status_code=400)(scope,receive,safe_send)
+        delivered=False
+        async def replay():
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered=True
+            return {"type":"http.request","body":bytes(body),"more_body":False}
+        await self.app(scope,replay,safe_send)
+
+
+app.add_middleware(BoundedRequests)
+
+
+class URLInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    url:SecretStr
+
+
+class MessageInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    message:SecretStr
+
+
+class URLFeatures(BaseModel):
+    length:int
+    https:bool
+    ip_literal:bool
+    userinfo_present:bool
+    nondefault_port:bool
+    host_labels:int
+    internationalized_host:bool
+    path_segments:int
+    query_present:bool
+    fragment_present:bool
+    encoded_sequences:int
+
+
+class URLAnalysis(BaseModel):
+    features:URLFeatures
+    disclaimer:str=DISCLAIMER
+
+
+class MessageAnalysis(BaseModel):
+    mime_parts:int
+    attachment_count:int
+    sender_domain_present:bool
+    reply_to_domain_present:bool
+    reply_to_domain_mismatch:bool
+    has_subject:bool
+    link_count:int
+    links_truncated:bool
+    url_features:list[URLFeatures]
+    disclaimer:str=DISCLAIMER
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request,exc):
+    return JSONResponse({"detail":"Request validation failed"},status_code=422)
+
+
+@app.get("/health")
+def health():
+    return {"status":"ok","version":app.version}
+
+
+@app.post("/api/v1/inspect/url",response_model=URLAnalysis)
+def inspect_url(payload:URLInput):
+    try:
+        return {"features":url_features(payload.url.get_secret_value())}
+    except InvalidURL:
+        raise HTTPException(422,"Invalid or unsupported URL.") from None
+
+
+@app.post("/api/v1/inspect/message",response_model=MessageAnalysis)
+def inspect_email(payload:MessageInput):
+    try:
+        return inspect_message(payload.message.get_secret_value())
+    except InvalidMessage:
+        raise HTTPException(422,"Invalid or over-budget message.") from None
