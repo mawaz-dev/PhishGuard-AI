@@ -168,3 +168,50 @@ def review_message(payload: MessageInput):
 @app.get("/api/v1/session")
 def session(role: str = Depends(identity)):
     return {"role":role}
+
+
+from app.storage import configured_store, StorageUnavailable
+from typing import Literal
+from uuid import UUID
+from fastapi import Query
+
+
+def case_store():
+    try:
+        return configured_store()
+    except StorageUnavailable:
+        raise HTTPException(503,"Case storage unavailable.") from None
+
+
+@app.exception_handler(StorageUnavailable)
+async def storage_error(request, exc):
+    return JSONResponse({"detail":"Case storage unavailable."},status_code=503)
+
+
+class CaseInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    kind:Literal["url","message"]
+    value:SecretStr
+
+
+@app.post("/api/v1/cases",status_code=201,dependencies=[Depends(analyst_only)])
+def create_case(payload:CaseInput):
+    from app.baseline import review
+    try:
+        result=review(**{payload.kind:payload.value.get_secret_value()})
+    except (InvalidURL,InvalidMessage):
+        raise HTTPException(422,"Invalid or over-budget input.") from None
+    return case_store().create(payload.kind,result)
+
+
+@app.get("/api/v1/cases",dependencies=[Depends(identity)])
+def list_cases(limit:int=Query(50,ge=1,le=100)):
+    return {"cases":case_store().list(limit)}
+
+
+@app.get("/api/v1/cases/{case_id}",dependencies=[Depends(identity)])
+def get_case(case_id:UUID):
+    result=case_store().get(str(case_id))
+    if result is None:
+        raise HTTPException(404,"Case not found.")
+    return result
