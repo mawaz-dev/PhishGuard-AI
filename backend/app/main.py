@@ -1,9 +1,10 @@
 """PhishGuard-AI local research API; submitted content is neither persisted nor echoed."""
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response, Depends
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, SecretStr
 from app.features import InvalidURL, url_features
+from app.auth import identity, analyst_only
 from app.message import InvalidMessage, inspect_message
 
 app = FastAPI(title="PhishGuard-AI",version="0.1.0")
@@ -118,7 +119,7 @@ def health():
     return {"status":"ok","version":app.version}
 
 
-@app.post("/api/v1/inspect/url",response_model=URLAnalysis)
+@app.post("/api/v1/inspect/url",response_model=URLAnalysis,dependencies=[Depends(identity)])
 def inspect_url(payload:URLInput):
     try:
         return {"features":url_features(payload.url.get_secret_value())}
@@ -126,7 +127,7 @@ def inspect_url(payload:URLInput):
         raise HTTPException(422,"Invalid or unsupported URL.") from None
 
 
-@app.post("/api/v1/inspect/message",response_model=MessageAnalysis)
+@app.post("/api/v1/inspect/message",response_model=MessageAnalysis,dependencies=[Depends(identity)])
 def inspect_email(payload:MessageInput):
     try:
         return inspect_message(payload.message.get_secret_value())
@@ -146,7 +147,7 @@ class ReviewResult(BaseModel):
     disclaimer: str
 
 
-@app.post("/api/v1/review/url", response_model=ReviewResult)
+@app.post("/api/v1/review/url", response_model=ReviewResult,dependencies=[Depends(identity)])
 def review_url(payload: URLInput):
     from app.baseline import review
     try:
@@ -155,10 +156,15 @@ def review_url(payload: URLInput):
         raise HTTPException(422, "Invalid or unsupported URL.") from None
 
 
-@app.post("/api/v1/review/message", response_model=ReviewResult)
+@app.post("/api/v1/review/message", response_model=ReviewResult,dependencies=[Depends(identity)])
 def review_message(payload: MessageInput):
     from app.baseline import review
     try:
         return review(message=payload.message.get_secret_value())
     except InvalidMessage:
         raise HTTPException(422, "Invalid or over-budget message.") from None
+
+
+@app.get("/api/v1/session")
+def session(role: str = Depends(identity)):
+    return {"role":role}
