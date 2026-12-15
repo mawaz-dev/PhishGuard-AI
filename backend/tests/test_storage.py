@@ -90,3 +90,27 @@ def test_alert_scopes(tmp_path,monkeypatch):
     assert reader.get("/api/v1/alerts").json()["alerts"][0]["case_id"]==key
     assert reader.post(f"/api/v1/alerts/{key}/acknowledge").status_code==403
     assert analyst.post(f"/api/v1/alerts/{key}/acknowledge").status_code==200
+
+
+def test_full_aggregate(store):
+    before=store.report()
+    store.create("url",review(url="https://example.test"))
+    high=store.create("url",review(url="http://127.0.0.1:8080"))
+    store.decide(high["id"],1,"reviewed","confirmed")
+    after=store.report()
+    assert after["total_cases"]==before["total_cases"]+2
+    assert after["by_priority_and_status"]["high"]["reviewed"]==before["by_priority_and_status"]["high"]["reviewed"]+1
+    assert after["total_alerts"]==before["total_alerts"]+1
+
+
+def test_csv_aggregate_export(tmp_path,monkeypatch):
+    import csv,io
+    monkeypatch.setenv("PHISHGUARD_SQLITE_PATH",str(tmp_path/"report.sqlite"))
+    reader=TestClient(app,headers={"Authorization":"Bearer "+"r"*32})
+    analyst=TestClient(app,headers={"Authorization":"Bearer "+"a"*32})
+    analyst.post("/api/v1/cases",json={"kind":"url","value":"https://example.test/private"})
+    response=reader.get("/api/v1/report.csv")
+    assert response.status_code==200 and "attachment" in response.headers["content-disposition"]
+    rows=list(csv.reader(io.StringIO(response.text)))
+    assert ["all","total_cases","1"] in rows
+    assert "private" not in response.text and "example.test" not in response.text

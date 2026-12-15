@@ -25,3 +25,9 @@ transaction. The alert is not a network notification. Analysts acknowledge
 alerts with an idempotent action; readers can view them. Lower-priority
 cases do not create alerts. Acknowledgment and review decision are independent.
 Existing cases pre-dating this migration do not automatically generate alerts.
+
+The aggregate report counts all persisted cases (not just the latest 50 shown
+in the dashboard) by priority and status, plus alert totals. Its CSV contains
+fixed category names and integer counts only, so submitted strings cannot
+become spreadsheet formulas. It is intended for descriptive operational
+statistics, not ML performance evaluation.

@@ -145,6 +145,18 @@ class Store:
             return dict(zip(("case_id","created_at","acknowledged_at"),row)) if row else None
 
 
+    def report(self):
+        with self.connection() as conn:
+            rows=self.execute(conn,"SELECT priority,status,COUNT(*) FROM review_cases GROUP BY priority,status").fetchall()
+            totals={priority:{status:0 for status in ("open","reviewed","dismissed")} for priority in ("low","review","high")}
+            for priority,status,count in rows:
+                totals[priority][status]=count
+            alert_rows=self.execute(conn,"SELECT COUNT(*),COUNT(acknowledged_at) FROM local_alerts").fetchone()
+            return {"total_cases":sum(sum(v.values()) for v in totals.values()),
+                    "by_priority_and_status":totals,
+                    "total_alerts":alert_rows[0],"unacknowledged_alerts":alert_rows[0]-alert_rows[1]}
+
+
 def configured_store():
     store=Store(dsn=os.environ.get("PHISHGUARD_DATABASE_URL"),path=os.environ.get("PHISHGUARD_SQLITE_PATH"))
     store.initialize()

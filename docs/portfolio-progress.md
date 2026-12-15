@@ -12,7 +12,8 @@
 - Patch 08: transactional analyst decisions, optimistic concurrency and immutable decision history.
 - Patch 09: local analyst dashboard, memory-only credentials, safe text rendering and feature-only case actions.
 - Patch 10: transactionally deduplicated local alerts, scoped acknowledgment and dashboard queue.
-- Next: aggregate reporting and data export.
+- Patch 11: aggregate database reporting and injection-safe fixed-field CSV export.
+- Next: container deployment and service health.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,

@@ -5,7 +5,7 @@ function text(id,value){$(id).textContent=value;}
 function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
 function status(value){text("status",value);}
 function controls(){
-  for(const name of ["inspect","refresh","refresh-alerts"]) $(name).disabled=!role;
+  for(const name of ["inspect","refresh","refresh-alerts","export"]) $(name).disabled=!role;
   $("create").disabled=role!=="analyst";
   for(const name of ["reviewed","dismissed"]) $(name).disabled=role!=="analyst"||!selected||selected.status!=="open";
 }
@@ -20,7 +20,7 @@ function clear(){
   epoch++;token="";role="";selected=null;$("token").value="";$("value").value="";
   $("cases").replaceChildren();$("alerts").replaceChildren();$("details").hidden=true;$("result").replaceChildren();
   for(const id of ["open-count","high-count","done-count"])text(id,"—");
-  text("session","Not connected");controls();
+  text("session","Not connected");text("aggregate","Connect to load full totals.");controls();
 }
 function showResult(result,element){
   element.replaceChildren(node("strong",result.priority.toUpperCase()+" · "+result.score+"/100"));
@@ -46,6 +46,8 @@ async function refresh(){
   }
   if(!cases.length)$("cases").append(node("p","No saved cases."));
   await refreshAlerts();
+  const summary=await api("/report");
+  text("aggregate",summary.total_cases+" total cases · "+summary.total_alerts+" alerts · "+summary.unacknowledged_alerts+" unacknowledged");
 }
 async function detail(id){
   selected=await api("/cases/"+id);
@@ -92,3 +94,11 @@ async function refreshAlerts(){
   if(!data.alerts.length)$("alerts").append(node("p","No alerts."));
 }
 $("refresh-alerts").addEventListener("click",()=>guard(refreshAlerts));
+
+$("export").addEventListener("click",()=>guard(async()=>{
+  const current=epoch;
+  const response=await fetch("/api/v1/report.csv",{headers:{"Authorization":"Bearer "+token},credentials:"omit",cache:"no-store"});
+  if(!response.ok||current!==epoch)throw Error("Export failed");
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement("a");link.href=url;link.download="phishguard-summary.csv";link.click();URL.revokeObjectURL(url);
+}));

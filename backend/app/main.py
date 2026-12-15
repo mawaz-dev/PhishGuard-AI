@@ -276,3 +276,15 @@ def acknowledge_alert(case_id:UUID):
     if result is None:
         raise HTTPException(404,"Alert not found.")
     return result
+
+
+@app.get("/api/v1/report",dependencies=[Depends(identity)])
+def aggregate_report():
+    return case_store().report()
+
+
+@app.get("/api/v1/report.csv",dependencies=[Depends(identity)])
+def download_report():
+    from app.reporting import report_csv
+    return Response(report_csv(case_store().report()),media_type="text/csv",
+                    headers={"Content-Disposition":'attachment; filename="phishguard-summary.csv"'})
