@@ -20,7 +20,7 @@ def test_message_without_links_not_http():
 def test_invalid_vector_and_route():
     with pytest.raises(ValueError):
         score([1])
-    with TestClient(app) as client:
+    with TestClient(app,headers={"Authorization":"Bearer "+"r"*32}) as client:
         assert client.post("/api/v1/review/url",json={"url":"file:///tmp/private"}).status_code == 422
         result=client.post("/api/v1/review/url",json={"url":"https://example.test"})
         assert result.status_code == 200

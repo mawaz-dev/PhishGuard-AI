@@ -16,6 +16,9 @@ From backend, using Python 3.11+:
 python -m venv .venv
 # Activate the virtual environment for your shell.
 pip install -r requirements.txt
+# Create distinct random secrets for this local session (do not commit them).
+export PHISHGUARD_READER_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+export PHISHGUARD_ANALYST_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 python -m pytest -q
 ```
@@ -25,10 +28,12 @@ Examples with reserved synthetic domains:
 
 ```sh
 curl -X POST http://127.0.0.1:8000/api/v1/inspect/url \
+  -H "Authorization: Bearer $PHISHGUARD_READER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"url":"https://example.test/path"}'
 
 curl -X POST http://127.0.0.1:8000/api/v1/inspect/message \
+  -H "Authorization: Bearer $PHISHGUARD_READER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"message":"From: a@example.test\nSubject: Synthetic\n\nVisit https://example.test/path"}'
 ```

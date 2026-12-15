@@ -3,7 +3,7 @@ import socket
 from fastapi.testclient import TestClient
 from app.main import app, BoundedRequests, MAX_BODY
 
-client=TestClient(app)
+client=TestClient(app,headers={"Authorization":"Bearer "+"r"*32})
 
 
 def test_api_health():
