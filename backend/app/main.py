@@ -288,3 +288,11 @@ def download_report():
     from app.reporting import report_csv
     return Response(report_csv(case_store().report()),media_type="text/csv",
                     headers={"Content-Disposition":'attachment; filename="phishguard-summary.csv"'})
+
+
+@app.get("/ready")
+def readiness():
+    store=case_store()
+    with store.connection() as conn:
+        store.execute(conn,"SELECT 1").fetchone()
+    return {"status":"ready"}
