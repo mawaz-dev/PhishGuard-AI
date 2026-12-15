@@ -7,7 +7,7 @@ from app.features import InvalidURL, url_features
 from app.auth import identity, analyst_only
 from app.message import InvalidMessage, inspect_message
 
-app = FastAPI(title="PhishGuard-AI",version="0.1.0")
+app = FastAPI(title="PhishGuard-AI",version="1.0.0")
 MAX_BODY = 512 * 1024
 DISCLAIMER = "Offline structural features, not a phishing verdict or probability."
 
@@ -296,3 +296,27 @@ def readiness():
     with store.connection() as conn:
         store.execute(conn,"SELECT 1").fetchone()
     return {"status":"ready"}
+
+
+from app.model_service import predict, ModelUnavailable
+
+
+@app.exception_handler(ModelUnavailable)
+async def model_unavailable(request,exc):
+    return JSONResponse({"detail":"Research model unavailable."},status_code=503)
+
+
+@app.post("/api/v1/ml/url",dependencies=[Depends(identity)])
+def predict_url(payload:URLInput):
+    try:
+        return predict(url=payload.url.get_secret_value())
+    except InvalidURL:
+        raise HTTPException(422,"Invalid or unsupported URL.") from None
+
+
+@app.post("/api/v1/ml/message",dependencies=[Depends(identity)])
+def predict_message(payload:MessageInput):
+    try:
+        return predict(message=payload.message.get_secret_value())
+    except InvalidMessage:
+        raise HTTPException(422,"Invalid or over-budget message.") from None

@@ -68,3 +68,23 @@ video in its `phishguard-browser-walkthrough` artifact.
 [Exact synthetic evaluation results](docs/media/evaluation.json) ·
 [Evaluation method](docs/evaluation.md) · [Container setup](docs/deployment.md) ·
 [Recovery procedure](docs/recovery.md).
+
+## Optional ML research inference
+
+Train the local numeric artifact from the synthetic fixture:
+
+```sh
+cd backend
+python -m app.learning /tmp/phishguard-evaluation --seed 42
+export PHISHGUARD_MODEL_PATH=/tmp/phishguard-evaluation/model.json
+# Start/restart the service with the previously configured tokens and database.
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Use POST /api/v1/ml/url or /api/v1/ml/message with the same JSON as the
+inspection routes and a reader/analyst token. Only an explicit, local,
+schema-compatible JSON model is accepted. The optional research score is
+separate from heuristic case priority and is **not** a real-world probability.
+
+**Version:** 1.0.0 source release. See [research summary](docs/research-summary.md)
+and [security limitations](docs/security.md).

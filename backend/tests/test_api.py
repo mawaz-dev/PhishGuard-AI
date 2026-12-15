@@ -7,7 +7,7 @@ client=TestClient(app,headers={"Authorization":"Bearer "+"r"*32})
 
 
 def test_api_health():
-    assert client.get("/health").json()=={"status":"ok","version":"0.1.0"}
+    assert client.get("/health").json()=={"status":"ok","version":"1.0.0"}
 
 
 def test_offline_response_and_no_network(monkeypatch):
