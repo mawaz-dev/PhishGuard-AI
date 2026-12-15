@@ -16,7 +16,9 @@
 - Patch 12: non-root container and loopback PostgreSQL Compose deployment, readiness endpoint and deployment smoke CI.
 - Patch 13: consistent no-overwrite SQLite recovery and isolated PostgreSQL backup/restore drill.
 - Patch 14: executed API walkthrough video, captured-result image, measured chart and browser recording workflow.
-- Next: final integration checks, research summary and release readiness.
+- Patch 15: configured numeric model inference, transaction/security fixes, release documentation and final end-to-end validation.
+
+Milestone target: source version 1.0.0. GitHub PR/Actions checks are the verification record.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,

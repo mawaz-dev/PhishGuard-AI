@@ -14,7 +14,9 @@ async function api(path,options={}){
   const r=await fetch("/api/v1"+path,{...options,cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},credentials:"omit"});
   if(localEpoch!==epoch)throw Error("Session changed");
   if(!r.ok)throw Error("Request failed ("+r.status+"). Check credentials, input or storage.");
-  return r.json();
+  const data=await r.json();
+  if(localEpoch!==epoch)throw Error("Session changed");
+  return data;
 }
 function clear(){
   epoch++;token="";role="";selected=null;$("token").value="";$("value").value="";

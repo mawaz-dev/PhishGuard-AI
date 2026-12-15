@@ -1,5 +1,6 @@
 """Consistent SQLite backup/restore to a new file; never overwrite live data."""
 import argparse
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -14,8 +15,8 @@ def copy_database(source, destination):
     fd,temp=tempfile.mkstemp(prefix=".phishguard-backup-",dir=destination.parent)
     os.close(fd)
     try:
-        with sqlite3.connect(source.as_uri()+"?mode=ro",uri=True) as original:
-            with sqlite3.connect(temp) as copy:
+        with closing(sqlite3.connect(source.as_uri()+"?mode=ro",uri=True)) as original:
+            with closing(sqlite3.connect(temp)) as copy:
                 original.backup(copy)
                 if copy.execute("PRAGMA integrity_check").fetchone()!=("ok",):
                     raise ValueError("Backup integrity check failed")

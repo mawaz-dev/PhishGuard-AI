@@ -44,6 +44,8 @@ class Store:
         try:
             conn = psycopg.connect(self.dsn,connect_timeout=5) if self.dsn else sqlite3.connect(self.path,timeout=5)
             with conn:
+                if not self.dsn:
+                    conn.execute("PRAGMA foreign_keys=ON")
                 yield conn
         except (sqlite3.Error, psycopg.Error):
             raise StorageUnavailable("Case storage is unavailable.") from None
@@ -56,6 +58,9 @@ class Store:
 
     def initialize(self):
         with self.connection() as conn:
+            if self.dsn:
+                # Serialize first-use schema creation in this dedicated research database.
+                self.execute(conn,"SELECT pg_advisory_xact_lock(78841201)")
             self.execute(conn,SCHEMA)
             self.execute(conn,"CREATE INDEX IF NOT EXISTS review_cases_created ON review_cases(created_at,id)")
             self.execute(conn,"""CREATE TABLE IF NOT EXISTS review_events (
@@ -147,6 +152,10 @@ class Store:
 
     def report(self):
         with self.connection() as conn:
+            if self.dsn:
+                self.execute(conn,"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            else:
+                self.execute(conn,"BEGIN")
             rows=self.execute(conn,"SELECT priority,status,COUNT(*) FROM review_cases GROUP BY priority,status").fetchall()
             totals={priority:{status:0 for status in ("open","reviewed","dismissed")} for priority in ("low","review","high")}
             for priority,status,count in rows:

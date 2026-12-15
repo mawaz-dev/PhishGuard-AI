@@ -21,7 +21,7 @@ def score(features):
     values = dict(zip(FEATURE_NAMES, features))
     reasons = []
     if (not values["is_message"] or values["link_count"]) and not values["url_https"]:
-        reasons.append({"reason": "HTTP link observed", "points": 10})
+        reasons.append({"reason": "No HTTPS among inspected links" if values["is_message"] else "HTTP link observed", "points": 10})
     for name, condition, points, description in RULES:
         if condition(values[name]):
             reasons.append({"reason": description, "points": points})
