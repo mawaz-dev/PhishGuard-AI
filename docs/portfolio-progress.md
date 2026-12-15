@@ -14,7 +14,8 @@
 - Patch 10: transactionally deduplicated local alerts, scoped acknowledgment and dashboard queue.
 - Patch 11: aggregate database reporting and injection-safe fixed-field CSV export.
 - Patch 12: non-root container and loopback PostgreSQL Compose deployment, readiness endpoint and deployment smoke CI.
-- Next: consistent backup and recovery drill.
+- Patch 13: consistent no-overwrite SQLite recovery and isolated PostgreSQL backup/restore drill.
+- Next: verified demonstration and reproducible result presentation.
 
 Planned stages: explainable baseline, leakage-aware ML evaluation, email NLP,
 scoped access and PostgreSQL review storage, safe analyst dashboard, alerting,
