@@ -1,4 +1,4 @@
-# Portfolio progress — Project 02/20: PhishGuard-AI
+# Development progress — PhishGuard-AI
 
 - Patch 01: local FastAPI foundation, passive URL structural features, bounded
   email/MIME and HTML anchor extraction, privacy-preserving feature response,
