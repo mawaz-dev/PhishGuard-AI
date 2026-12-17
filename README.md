@@ -5,7 +5,7 @@ The project explores explainable structural features, machine learning evaluatio
 and human-reviewed phishing triage. It does not visit submitted links, fetch
 remote content, download attachments or request credentials.
 
-Portfolio project 02/20. Development milestones are tracked in
+Development milestones are tracked in
 [portfolio progress](docs/portfolio-progress.md).
 
 ## Patch 01 — Local passive inspection
